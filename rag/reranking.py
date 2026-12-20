@@ -15,6 +15,20 @@ from functools import lru_cache
 from .config import RERANK_DEVICE, RERANKER, RERANKERS, USE_RERANKER
 
 
+# Bounds on a single cross-encoder forward pass. With the library defaults (32
+# pairs per batch, padded to the longest, no token cap) one dense table or
+# equation chunk inflates the whole batch, and the MPS memory this claims is not
+# returned: after a few dozen queries in one process (a long ``chat`` session)
+# allocation fails and reranking -- and with it the relevance floor -- silently
+# falls back to vector order. The smaller batch is what bounds memory. The token
+# cap is only a backstop and MUST stay above the longest real chunk plus query and
+# prompt template (chunks reach ~1700 tokens for dense maths/unicode): a template
+# reranker such as Qwen3-Reranker scores from the final tokens, so truncating a
+# pair yields a junk score rather than a slightly worse one.
+RERANK_BATCH_SIZE = 8
+RERANK_MAX_TOKENS = 2048
+
+
 @lru_cache(maxsize=1)
 def _get_reranker():
     """Load the active cross-encoder once, with a CPU fallback and smoke-test.
@@ -38,6 +52,7 @@ def _get_reranker():
     except Exception:
         model = CrossEncoder(spec.model, device="cpu", **kwargs)
         model.predict([("warmup query", "warmup passage")])
+    model.max_seq_length = RERANK_MAX_TOKENS
     return model
 
 
@@ -61,7 +76,9 @@ def _cross_encoder_scores(question: str, hits: list[dict]) -> list[float] | None
         return None
     try:
         model = _get_reranker()
-        scores = model.predict([(question, h["text"]) for h in hits])
+        scores = model.predict(
+            [(question, h["text"]) for h in hits], batch_size=RERANK_BATCH_SIZE
+        )
     except Exception as exc:
         print(
             f"WARNING: cross-encoder unavailable ({exc!r}); falling back to vector order.",
