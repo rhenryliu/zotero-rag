@@ -16,6 +16,12 @@ import fitz  # PyMuPDF
 from .config import IMAGE_DPI, MAX_IMAGES
 from .figure_filter import extract_page_text
 
+# MuPDF prints its own diagnostics to stderr for malformed PDF objects (e.g.
+# "syntax error: could not parse color space"). They are noise during ingest:
+# real failures still surface as Python exceptions, which the pipeline reports.
+fitz.TOOLS.mupdf_display_errors(False)
+fitz.TOOLS.mupdf_display_warnings(False)
+
 
 def extract_pages(pdf_path: Path):
     """Yield per-page content from a PDF.
