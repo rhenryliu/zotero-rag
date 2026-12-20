@@ -75,7 +75,8 @@ def build_sample(siblings: bool) -> tuple[list[dict], list[str], list[int]]:
             (
                 r
                 for r in rows
-                if r["doc_id"] == query["doc_id"] and query["anchor"] in r["squashed"]
+                if r["doc_id"] in (query["doc_id"], *query.get("aliases", []))
+                and query["anchor"] in r["squashed"]
             ),
             None,
         )
