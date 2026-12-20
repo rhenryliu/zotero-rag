@@ -158,7 +158,7 @@ python zotero_rag.py chat
 
 ### `stats`
 
-Show the active configuration and every embedder table on disk (document count, chunk count, last-used time), plus the table cap.
+Show the active configuration and every embedder table on disk (document count, chunk count, last-used time, path and disk usage), plus the table cap.
 
 ```bash
 python zotero_rag.py stats [--duplicates]

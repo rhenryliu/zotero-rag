@@ -80,6 +80,19 @@ MANIFEST_VERSION = 2
 DELETE_BATCH = 200
 
 
+BYTES_PER_UNIT = 1024  # binary step between successive size units (KiB, MiB, ...)
+
+
+def _format_bytes(n_bytes: int) -> str:
+    """Format a byte count as a short human-readable string (e.g. ``1.2 GiB``)."""
+    size = float(n_bytes)
+    for unit in ("B", "KiB", "MiB", "GiB"):
+        if round(size, 1) < BYTES_PER_UNIT:
+            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= BYTES_PER_UNIT
+    return f"{size:.1f} TiB"
+
+
 def _sql_quote(value: str) -> str:
     """Quote a string for a LanceDB ``where`` filter.
 
@@ -139,6 +152,22 @@ class RAGPipeline:
     def _table_dir(self, embedder_id_: str) -> Path:
         """Return the on-disk table directory (for mtime fallbacks)."""
         return self.lance_root / f"{self._table_name(embedder_id_)}.lance"
+
+    def _table_disk_bytes(self, embedder_id_: str) -> int:
+        """Return the bytes an embedder table occupies on disk.
+
+        Sums every file under the table directory, so it includes old table
+        versions that have not been cleaned up yet, not just the live data.
+        A file that vanishes mid-walk (a concurrent optimize) is skipped.
+        """
+        total = 0
+        for path in self._table_dir(embedder_id_).rglob("*"):
+            try:
+                if path.is_file():
+                    total += path.stat().st_size
+            except OSError:
+                continue
+        return total
 
     def _table_names(self) -> list[str]:
         """Return all LanceDB table names.
@@ -971,6 +1000,9 @@ class RAGPipeline:
     def stats(self, show_duplicates: bool = False) -> str:
         """Return a summary of the active config and all embedder tables.
 
+        Each table is listed with its document and chunk counts, last-used
+        time, on-disk path and disk usage.
+
         Args:
             show_duplicates: When True, append a per-table duplicate-title audit
                 (same normalized title under multiple ``doc_id``s), annotated with
@@ -998,6 +1030,8 @@ class RAGPipeline:
             when = datetime.fromtimestamp(ts).isoformat(timespec="seconds") if ts else "?"
             mark = "  <- active" if tid == active else ""
             lines.append(f"  {tid}: {docs} docs, {n} chunks, last_used {when}{mark}")
+            size = _format_bytes(self._table_disk_bytes(tid))
+            lines.append(f"    path: {self._table_dir(tid)} ({size} on disk)")
             if show_duplicates:
                 lines.extend(self._format_duplicate_audit(table))
         return "\n".join(lines)
