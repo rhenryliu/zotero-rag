@@ -21,11 +21,18 @@ import ollama
 from tqdm import tqdm
 
 from . import generation
-from .chunking import _hard_split, chunk_document, split_oversized_records
+from .chunking import (
+    _hard_split,
+    chunk_document,
+    embedding_text,
+    is_reference_list,
+    split_oversized_records,
+)
 from .config import (
     ANTHROPIC_MODEL,
     CBORG_MODEL,
     CHUNK_CHARS,
+    DROP_REFERENCE_CHUNKS,
     GEN_MODEL,
     GEN_PROVIDER,
     INDEX_DIR,
@@ -444,10 +451,14 @@ class RAGPipeline:
             self._record_range(doc, p_start, p_end, f"c{cidx}", chunk_text)
             for cidx, (p_start, p_end, chunk_text) in enumerate(chunk_document(pages))
         ]
+        if DROP_REFERENCE_CHUNKS:
+            # After ids are assigned, so the surviving chunks keep the ids they
+            # would have had without the filter.
+            records = [r for r in records if not is_reference_list(r["text"])]
         records.extend(table_records)
         records = split_oversized_records(records)  # final size guard
         if records:
-            vectors = embed_documents([r["text"] for r in records])
+            vectors = embed_documents([embedding_text(doc.title, r["text"]) for r in records])
             for record, vector in zip(records, vectors):
                 record["vector"] = vector
             table.merge_insert("id") \

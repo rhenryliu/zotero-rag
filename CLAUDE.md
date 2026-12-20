@@ -26,7 +26,7 @@ running:
 ```bash
 conda activate zotero-rag
 pip install -r requirements.txt
-ollama pull qwen3-embedding:0.6b      # default embedder; Ollama must be running
+ollama pull qwen3-embedding:4b        # default embedder; Ollama must be running
 
 python zotero_rag.py ingest                       # index new PDFs for the active embedder
 python zotero_rag.py query "your question" --top-k 6
@@ -46,6 +46,8 @@ Almost all tuning is done by editing the constants in `rag/config.py` — there 
 env-based settings flags. The intended workflow is literally a one-line edit:
 
 - `EMBEDDER` — selects from the `EMBEDDERS` dict. **Switching re-ingests** into that embedder's own table.
+- `EMBED_TITLE_PREFIX` / `DROP_REFERENCE_CHUNKS` — what ingest embeds and keeps. Changing either on
+  an existing table needs a full `rebuild`; a new embedder table picks them up on its first ingest.
 - `RERANKER` — selects from `RERANKERS`. Switching needs **no** re-ingest.
 - `GEN_PROVIDER` — `"ollama"` (local) | `"anthropic"` (Claude API) | `"cborg"` (LBNL gateway).
 - `SELECT_DIVERSE` / `MMR_LAMBDA` / `PER_DOC_CAP` — diversity-aware final selection (MMR with a
@@ -89,6 +91,14 @@ corrupts the index or crashes the embedding runner.
   layers prevent this: `chunk_document` hard-splits over-long paragraphs, table Markdown is
   `_hard_split`, and `split_oversized_records` is the final net enforcing `MAX_EMBED_CHARS`. Don't
   loosen these without understanding the crash they prevent.
+
+- **Embedding input vs stored text.** With `EMBED_TITLE_PREFIX`, ingest embeds
+  `embedding_text(title, text)` (title cut to `TITLE_PREFIX_MAX_CHARS`, so the input is bounded at
+  `MAX_EMBED_CHARS` + that + 2) but stores the bare chunk; reranking, citations and the eval anchors
+  all see the bare text. A title refreshed by `sync` does not re-embed. With `DROP_REFERENCE_CHUNKS`,
+  prose chunks that `is_reference_list` flags are dropped AFTER ids are assigned (surviving ids are
+  unchanged); tables are never filtered. The detector errs towards keeping: every ~350-char window
+  must look like references, so boundary chunks with real text survive.
 
 - **Diversity-aware retrieval.** `retrieve` cross-encoder scores all candidates ONCE via
   `_cross_encoder_scores`. With `TITLE_DEDUP`, `_canonicalize_by_title` then runs (after scoring,

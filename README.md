@@ -77,7 +77,7 @@ Local models are served by Ollama and must be pulled once. The reranker is **not
 
 ```bash
 # Default embedder (verify the exact tag in your Ollama registry first)
-ollama pull qwen3-embedding:0.6b
+ollama pull qwen3-embedding:4b
 
 # Default local generation model (used when GEN_PROVIDER="ollama")
 ollama pull qwen4:35b-a3b-dflash2-nvfp4
@@ -96,7 +96,7 @@ ollama pull gemma4:26b            # vision-capable model, only if you enable MUL
 
 The default reranker `BAAI/bge-reranker-v2-m3` (0.6B params, ~1.1 GB in fp16) downloads from HuggingFace the first time you run a query or chat. The `gte` and `qwen3` reranker alternatives download on demand if selected.
 
-> **Verify the embedder tag.** `qwen3-embedding:0.6b` is the configured default, but the exact Ollama registry tag can vary. If the pull 404s, find the correct tag and update the `ollama_model` field in the `EMBEDDERS` dict in `rag/config.py`.
+> **Verify the embedder tag.** `qwen3-embedding:4b` is the configured default, but the exact Ollama registry tag can vary. If the pull 404s, find the correct tag and update the `ollama_model` field in the `EMBEDDERS` dict in `rag/config.py`.
 
 ## Quick start
 
@@ -203,8 +203,10 @@ Most knobs live in `rag/config.py` (including the figure-detection tunables — 
 
 | Setting | Default | Options / notes |
 |---|---|---|
-| `EMBEDDER` | `qwen3-0.6b` | `qwen3-0.6b` (1024-dim) \| `bge-m3` (1024-dim) \| `qwen3-4b` (2560-dim) \| `qwen3-8b` (4096-dim). One-line A/B switch; changing it re-ingests into that embedder's own table. |
+| `EMBEDDER` | `qwen3-4b` | `qwen3-0.6b` (1024-dim) \| `bge-m3` (1024-dim) \| `qwen3-4b` (2560-dim) \| `qwen3-8b` (4096-dim). One-line A/B switch; changing it re-ingests into that embedder's own table. |
 | `INSTRUCTION_TASK` | research-retrieval prompt | Prepended to **queries only** for instruction-aware (Qwen) embedders; `bge-m3` is symmetric and uses no instruction. |
+| `EMBED_TITLE_PREFIX` | `True` | Embed each chunk with its paper title in front (stored text is unchanged). Changing it needs a `rebuild`. |
+| `DROP_REFERENCE_CHUNKS` | `True` | Skip chunks that are only bibliography entries. Changing it needs a `rebuild`. |
 | `MRL_TRUNCATE_4B` | `False` | Truncate the 4B embedder to 1024-dim for schema parity (small quality cost). |
 | `RERANKER` | `bge` | `bge` (`BAAI/bge-reranker-v2-m3`) \| `gte` (`Alibaba-NLP/gte-reranker-modernbert-base`) \| `qwen3` (`Qwen/Qwen3-Reranker-0.6B`, slower) \| `hs` (`hindsight-ai/hs-rerank-1`, fastest; thresholds provisional). One-line switch; no re-ingest needed. |
 | `USE_RERANKER` | `True` | Disable to use raw vector order. |
@@ -291,7 +293,7 @@ Everything lives under `INDEX_DIR` (`~/.cache/zotero_rag`):
 
 | Symptom | Cause / fix |
 |---|---|
-| `ollama pull qwen3-embedding:0.6b` 404s | The registry tag differs. Find the correct tag and update the `ollama_model` in the `EMBEDDERS` dict. |
+| `ollama pull qwen3-embedding:4b` 404s | The registry tag differs. Find the correct tag and update the `ollama_model` in the `EMBEDDERS` dict. |
 | `MuPDF error: ... could not parse color space (NNN 0 R)` | Benign warning from a malformed colour space in some PDFs; text extraction is unaffected. Silence with `fitz.TOOLS.mupdf_display_errors(False)`. |
 | `Consider using the pymupdf_layout package ...` | Benign informational notice from `find_tables()` advertising an optional add-on. Not an error; it does **not** silence via `mupdf_display_errors` (it prints to stdout). Ignore it, or wrap the call in a stdout redirect. |
 | `warning: skipping <pdf> (ResponseError ... embeddings ... EOF)` | An oversized embedding input crashed the Ollama runner. Fixed by the chunk-size caps; the skipped paper retries on the next `ingest`. If it recurs, check your Ollama version (some 0.13.x releases regressed embedding batch handling). |

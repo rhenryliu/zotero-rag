@@ -46,7 +46,7 @@ STORAGE RETENTION:
 SETUP (dedicated env recommended):
     conda create -n zotero-rag python=3.12 && conda activate zotero-rag
     pip install -r requirements.txt
-    ollama pull qwen3-embedding:0.6b      # default embedder (verify exact tag)
+    ollama pull qwen3-embedding:4b        # default embedder (verify exact tag)
 
 USAGE:
     python zotero_rag.py ingest

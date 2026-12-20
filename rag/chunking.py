@@ -11,7 +11,96 @@ from __future__ import annotations
 import re
 import warnings
 
-from .config import CHUNK_CHARS, CHUNK_OVERLAP, MAX_EMBED_CHARS, MIN_CHUNK_CHARS
+from .config import (
+    CHUNK_CHARS,
+    CHUNK_OVERLAP,
+    EMBED_TITLE_PREFIX,
+    MAX_EMBED_CHARS,
+    MIN_CHUNK_CHARS,
+    TITLE_PREFIX_MAX_CHARS,
+)
+
+# --- Reference-list detection -------------------------------------------------
+# Thresholds calibrated on this library: 25 of 25 sampled hits were pure
+# bibliography and none of the eval's gold chunks was hit. They err towards
+# keeping a chunk, so some reference chunks survive.
+_YEAR_RE = re.compile(r"\b(?:19|20)\d{2}[a-z]?\b")  # publication year, e.g. 2019a
+_INITIAL_RE = re.compile(r"\b[A-Z]\.(?=[\s,A-Z\-])")  # author initial, e.g. "J."
+_WORD_RE = re.compile(r"[A-Za-z]+")
+_STOPWORDS = frozenset(
+    "the of and to in is that we for are with this as by be on which can from it an at "
+    "our not have these".split()
+)
+REF_MIN_YEARS_PER_1000 = 4.0  # publication years per 1000 characters
+REF_MIN_INITIALS_PER_1000 = 10.0  # author initials per 1000 characters
+REF_MAX_STOPWORD_FRAC = 0.22  # function words among all words, whole chunk
+# Every window of about this many characters must itself look like references, so
+# a chunk that mixes body text, equations or acknowledgements with the start or
+# end of a reference list is kept.
+REF_WINDOW_CHARS = 350
+REF_WINDOW_MIN_YEARS = 1
+REF_WINDOW_MIN_INITIALS = 2
+REF_WINDOW_MAX_STOPWORD_FRAC = 0.30
+
+
+def _stopword_fraction(text: str) -> float:
+    """Return the share of function words among the alphabetic words of ``text``."""
+    words = _WORD_RE.findall(text)
+    return sum(word.lower() in _STOPWORDS for word in words) / max(len(words), 1)
+
+
+def is_reference_list(text: str) -> bool:
+    """Tell whether a prose chunk is nothing but bibliography entries.
+
+    A reference list is dense in publication years and author initials and poor
+    in function words. The whole chunk must pass, and so must every window of
+    about ``REF_WINDOW_CHARS`` characters, so a chunk straddling the boundary
+    between the paper and its reference list is not flagged.
+
+    Args:
+        text: Chunk text.
+
+    Returns:
+        True if the chunk should be treated as a reference list.
+    """
+    per_1000 = 1000 / max(len(text), 1)
+    if (
+        len(_YEAR_RE.findall(text)) * per_1000 < REF_MIN_YEARS_PER_1000
+        or len(_INITIAL_RE.findall(text)) * per_1000 < REF_MIN_INITIALS_PER_1000
+        or _stopword_fraction(text) >= REF_MAX_STOPWORD_FRAC
+    ):
+        return False
+    n_windows = max(1, round(len(text) / REF_WINDOW_CHARS))
+    step = len(text) / n_windows
+    for k in range(n_windows):
+        window = text[int(k * step) : int((k + 1) * step)]
+        if (
+            len(_YEAR_RE.findall(window)) < REF_WINDOW_MIN_YEARS
+            or len(_INITIAL_RE.findall(window)) < REF_WINDOW_MIN_INITIALS
+            or _stopword_fraction(window) >= REF_WINDOW_MAX_STOPWORD_FRAC
+        ):
+            return False
+    return True
+
+
+def embedding_text(title: str, text: str) -> str:
+    """Return the string to embed for a chunk: its text, optionally title-prefixed.
+
+    With ``EMBED_TITLE_PREFIX`` the paper title (cut to ``TITLE_PREFIX_MAX_CHARS``)
+    is put in front of the chunk. The result is at most
+    ``MAX_EMBED_CHARS + TITLE_PREFIX_MAX_CHARS + 2`` characters for a
+    size-guarded chunk.
+
+    Args:
+        title: The paper's title; empty means no prefix.
+        text: Chunk text.
+
+    Returns:
+        The embedding input.
+    """
+    if not EMBED_TITLE_PREFIX or not title:
+        return text
+    return f"{title[:TITLE_PREFIX_MAX_CHARS]}\n\n{text}"
 
 
 def _hard_split(text: str, limit: int) -> list[str]:

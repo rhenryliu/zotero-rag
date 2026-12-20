@@ -31,6 +31,7 @@ import ollama
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from rag.chunking import embedding_text  # noqa: E402
 from rag.config import EMBED_BATCH, EMBED_NUM_CTX, EMBEDDERS, INSTRUCTION_TASK  # noqa: E402
 from rag.embedding import embedder_id  # noqa: E402
 from rag.pipeline import RAGPipeline  # noqa: E402
@@ -62,7 +63,7 @@ def build_sample(siblings: bool) -> tuple[list[dict], list[str], list[int]]:
     if pipeline._table_name(embedder_id()) not in pipeline._table_names():
         sys.exit(f"No table for the active embedder {embedder_id()!r}; run `ingest` first.")
     table = pipeline._prepare()
-    rows = table.to_lance().to_table(columns=["id", "doc_id", "text"]).to_pylist()
+    rows = table.to_lance().to_table(columns=["id", "doc_id", "title", "text"]).to_pylist()
     rows.sort(key=lambda r: r["id"])  # table order changes on compaction; keep the sample fixed
     for row in rows:
         row["squashed"] = " ".join(row["text"].split())  # anchors are whitespace-squashed
@@ -92,7 +93,8 @@ def build_sample(siblings: bool) -> tuple[list[dict], list[str], list[int]]:
         sample += [r for r in rest if r["doc_id"] in gold_docs]
         rest = [r for r in rest if r["doc_id"] not in gold_docs]
     sample += random.Random(SAMPLE_SEED).sample(rest, min(N_DISTRACTORS, len(rest)))
-    return kept, [r["text"] for r in sample], list(range(len(gold_rows)))
+    # Embedded exactly as ingest embeds them (title prefix per EMBED_TITLE_PREFIX).
+    return kept, [embedding_text(r["title"], r["text"]) for r in sample], list(range(len(gold_rows)))
 
 
 def embed(model: str, texts: list[str]) -> np.ndarray:

@@ -40,7 +40,7 @@ EMBEDDERS: dict[str, EmbedderSpec] = {
     "qwen3-4b": EmbedderSpec("qwen3-embedding:4b", 2560, instruct=True),
     "qwen3-8b": EmbedderSpec("qwen3-embedding:8b", 4096, instruct=True),
 }
-EMBEDDER = "qwen3-0.6b"  # <-- one-line A/B switch: "qwen3-0.6b" | "bge-m3" | "qwen3-4b" | "qwen3-8b"
+EMBEDDER = "qwen3-4b"  # <-- one-line A/B switch: "qwen3-0.6b" | "bge-m3" | "qwen3-4b" | "qwen3-8b"
 
 # Instruction prepended to QUERIES ONLY for instruction-aware (Qwen) embedders.
 # Documents are embedded with no instruction.
@@ -199,8 +199,25 @@ MIN_CHUNK_CHARS = 120
 # runner's batch crashes it ("unable to fit entire input in a batch" -> EOF), so
 # no record may exceed this. Set just above the natural chunk ceiling
 # (cap + overlap + join) so the guard never splits normal chunks, only
-# pathologically large ones.
+# pathologically large ones. It bounds the CHUNK; with EMBED_TITLE_PREFIX the
+# embedding input is up to TITLE_PREFIX_MAX_CHARS + 2 longer (checked on
+# qwen3-embedding:4b with worst-case chunks). If the EOF crash returns, suspect
+# the prefix first.
 MAX_EMBED_CHARS = CHUNK_CHARS + CHUNK_OVERLAP + 50
+
+# Index-content switches. Both change what an ingest writes, so flipping either
+# on an existing table needs a full `rebuild` (a fresh embedder table picks them
+# up on its first ingest).
+# Embed each chunk as "<paper title>\n\n<chunk>" so a passage that never names
+# its own paper can still match a question that does. Only the embedding input
+# changes; the stored text stays the bare chunk.
+EMBED_TITLE_PREFIX = True
+# Longest title prefix, in characters. Bounds the embedding input at
+# MAX_EMBED_CHARS + TITLE_PREFIX_MAX_CHARS + 2.
+TITLE_PREFIX_MAX_CHARS = 200
+# Skip prose chunks that are nothing but bibliography entries (~8% of chunks):
+# they match questions on author names and titles without holding an answer.
+DROP_REFERENCE_CHUNKS = True
 
 # Storage retention.
 MAX_EMBEDDER_TABLES = 2
