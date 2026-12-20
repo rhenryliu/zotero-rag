@@ -657,8 +657,10 @@ class RAGPipeline:
         for doc in plan["replaced"]:
             try:
                 fingerprint = file_fingerprint(doc.pdf_path)
-                z_title = metadata.get(doc.doc_id.split("__")[0], ("", ""))[0]
-                if not z_title and doc.doc_id in stored:
+                z_title, z_year = metadata.get(doc.doc_id.split("__")[0], ("", ""))
+                if z_title:
+                    doc = replace(doc, title=z_title, year=z_year)
+                elif doc.doc_id in stored:
                     # No Zotero record to trust: keep the stored title/year
                     # instead of writing the filename fallback.
                     doc = replace(doc, title=stored[doc.doc_id][0], year=stored[doc.doc_id][1])
