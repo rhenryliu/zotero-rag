@@ -117,6 +117,14 @@ The first `ingest` embeds your whole library and may take a while; subsequent ru
 
 Invoke as `python zotero_rag.py <command> [options]`.
 
+To run it from any directory without activating the conda env, add a shell function to
+`~/.zshrc` (adjust both paths to your setup), then use `zrag <command>` in place of
+`python zotero_rag.py <command>`:
+
+```zsh
+zrag() { /opt/anaconda3/envs/zotero-rag/bin/python ~/scripts/zotero-rag/zotero_rag.py "$@"; }
+```
+
 ### `ingest`
 
 Index PDFs that haven't been indexed yet for the **active** embedder. Incremental (skips already-ingested papers via a manifest), idempotent (re-ingesting a paper updates rather than duplicates its chunks), and crash-safe (an interrupt leaves a consistent, resumable state; a single unreadable PDF is skipped and retried next run rather than aborting the whole run).
