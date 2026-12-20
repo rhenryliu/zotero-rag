@@ -80,7 +80,7 @@ Local models are served by Ollama and must be pulled once. The reranker is **not
 ollama pull qwen3-embedding:0.6b
 
 # Default local generation model (used when GEN_PROVIDER="ollama")
-ollama pull qwen3.6:27b
+ollama pull qwen4:35b-a3b-dflash2-nvfp4
 
 # Query-rewriting model used in chat mode
 ollama pull qwen3.5:9b
@@ -195,10 +195,10 @@ Most knobs live in `rag/config.py` (including the figure-detection tunables — 
 
 | Setting | Default | Options / notes |
 |---|---|---|
-| `EMBEDDER` | `qwen3-0.6b` | `qwen3-0.6b` (1024-dim) \| `bge-m3` (1024-dim) \| `qwen3-4b` (2560-dim). One-line A/B switch; changing it re-ingests into that embedder's own table. |
+| `EMBEDDER` | `qwen3-0.6b` | `qwen3-0.6b` (1024-dim) \| `bge-m3` (1024-dim) \| `qwen3-4b` (2560-dim) \| `qwen3-8b` (4096-dim). One-line A/B switch; changing it re-ingests into that embedder's own table. |
 | `INSTRUCTION_TASK` | research-retrieval prompt | Prepended to **queries only** for instruction-aware (Qwen) embedders; `bge-m3` is symmetric and uses no instruction. |
 | `MRL_TRUNCATE_4B` | `False` | Truncate the 4B embedder to 1024-dim for schema parity (small quality cost). |
-| `RERANKER` | `bge` | `bge` (`BAAI/bge-reranker-v2-m3`) \| `gte` (`Alibaba-NLP/gte-reranker-modernbert-base`) \| `qwen3` (`Qwen/Qwen3-Reranker-0.6B`, slower). One-line switch; no re-ingest needed. |
+| `RERANKER` | `bge` | `bge` (`BAAI/bge-reranker-v2-m3`) \| `gte` (`Alibaba-NLP/gte-reranker-modernbert-base`) \| `qwen3` (`Qwen/Qwen3-Reranker-0.6B`, slower) \| `hs` (`hindsight-ai/hs-rerank-1`, fastest; thresholds provisional). One-line switch; no re-ingest needed. |
 | `USE_RERANKER` | `True` | Disable to use raw vector order. |
 | `RERANK_DEVICE` | `mps` | Auto-falls back to CPU on load/predict failure. |
 | `RERANK_CANDIDATES` | `32` | First-stage recall width before reranking. |
@@ -209,7 +209,7 @@ Most knobs live in `rag/config.py` (including the figure-detection tunables — 
 | `TITLE_DEDUP` | `True` | Collapse duplicate copies of one work (same title, different DOI — which Zotero leaves unmerged) at query time, keeping the highest-scored copy. No re-ingest; audit with `stats --duplicates`. |
 | `TITLE_DEDUP_YEAR_WINDOW` | `1` | Max year gap for two same-title copies to count as one work; `None` matches on the normalized title alone. |
 | `GEN_PROVIDER` | `cborg` | `ollama` (local) \| `anthropic` (Claude API) \| `cborg` (LBNL gateway). |
-| `GEN_MODEL` | `qwen3.6:27b` | Ollama generation model (used when `GEN_PROVIDER="ollama"`). For `MULTIMODAL` it must be vision-capable and non-MLX (e.g. `gemma4:26b`). |
+| `GEN_MODEL` | `qwen4:35b-a3b-dflash2-nvfp4` | Ollama generation model (used when `GEN_PROVIDER="ollama"`). For `MULTIMODAL` it must be vision-capable and non-MLX (e.g. `gemma4:26b`). |
 | `ANTHROPIC_MODEL` | `claude-sonnet-4-6` | Used when `GEN_PROVIDER="anthropic"`. |
 | `CBORG_MODEL` | `anthropic/claude-sonnet` | Cborg alias; used when `GEN_PROVIDER="cborg"`. See [Generation providers](#generation-providers). |
 | `CBORG_BASE_URL` | `https://api.cborg.lbl.gov` | Cborg API endpoint. |
@@ -233,7 +233,7 @@ Set `GEN_PROVIDER` to choose where answers are generated. Embedding and rerankin
 
 ### `ollama` (fully local)
 
-Uses `GEN_MODEL` (default `qwen3.6:27b`). No API key, no network. This is the only provider that works fully offline.
+Uses `GEN_MODEL` (default `qwen4:35b-a3b-dflash2-nvfp4`). No API key, no network. This is the only provider that works fully offline.
 
 ### `anthropic` (Claude API)
 

@@ -38,8 +38,9 @@ EMBEDDERS: dict[str, EmbedderSpec] = {
     "qwen3-0.6b": EmbedderSpec("qwen3-embedding:0.6b", 1024, instruct=True),
     "bge-m3": EmbedderSpec("bge-m3", 1024, instruct=False),
     "qwen3-4b": EmbedderSpec("qwen3-embedding:4b", 2560, instruct=True),
+    "qwen3-8b": EmbedderSpec("qwen3-embedding:8b", 4096, instruct=True),
 }
-EMBEDDER = "qwen3-0.6b"  # <-- one-line A/B switch: "qwen3-0.6b" | "bge-m3" | "qwen3-4b"
+EMBEDDER = "qwen3-0.6b"  # <-- one-line A/B switch: "qwen3-0.6b" | "bge-m3" | "qwen3-4b" | "qwen3-8b"
 
 # Instruction prepended to QUERIES ONLY for instruction-aware (Qwen) embedders.
 # Documents are embedded with no instruction.
@@ -109,8 +110,16 @@ RERANKERS: dict[str, RerankerSpec] = {
         "Qwen/Qwen3-Reranker-0.6B", trust_remote_code=False, sigmoid=True,
         min_score=0.02, soft_score=0.50,
     ),
+    # hs-rerank-1 (114M, mmBERT-small) outputs [0,1] natively; the explicit Sigmoid
+    # matches its default. ~5x faster than bge at equal accuracy on a 51-question
+    # probe of this library. Thresholds are PROVISIONAL (6 off-topic queries topped
+    # out at 0.003; gold chunks' 10th percentile was 0.86) -- recalibrate before use.
+    "hs": RerankerSpec(
+        "hindsight-ai/hs-rerank-1", trust_remote_code=False, sigmoid=True,
+        min_score=0.05, soft_score=0.50,
+    ),
 }
-RERANKER = "bge"  # <-- one-line A/B switch: "bge" | "gte" | "qwen3"
+RERANKER = "bge"  # <-- one-line A/B switch: "bge" | "gte" | "qwen3" | "hs"
 
 USE_RERANKER = True
 RERANK_DEVICE = "mps"  # falls back to CPU automatically if MPS load fails
@@ -141,7 +150,9 @@ TITLE_DEDUP_YEAR_WINDOW = 1  # None = match on normalized title alone
 
 # Generation backend.
 GEN_PROVIDER = "cborg"  # "ollama" (local) | "anthropic" (Claude API) | "cborg" (LBNL gateway)
-GEN_MODEL = "qwen3.6:27b"  # Ollama model. For MULTIMODAL must be vision + NON-MLX.
+# Ollama model. This tag runs on the MLX runner; for MULTIMODAL pick a vision +
+# NON-MLX model instead (e.g. "gemma4:26b" or "qwen3.8:27b").
+GEN_MODEL = "qwen4:35b-a3b-dflash2-nvfp4"
 # Context window (tokens) for the local Ollama GENERATION call. Must fit the
 # system prompt + TOP_K source chunks + chat history + question; Ollama defaults
 # to a small 2048 window unless overridden, so this is set wide. Ignored by the
@@ -157,8 +168,8 @@ ANTHROPIC_MAX_TOKENS = 2048            # ANTHROPIC_API_KEY must be set in the en
 # auth against a custom base URL. Used only when GEN_PROVIDER == "cborg". The
 # token is read from $CBORG_API_KEY (exported in ~/.zshrc). Model names are
 # provider-prefixed CBORG aliases (e.g. "anthropic/claude-sonnet"), not bare
-# Anthropic ids. NOTE: CBORG's support for image content is unverified, so
-# MULTIMODAL may or may not work over this provider (a warning is printed if used).
+# Anthropic ids. Image content reaches vision models through the gateway (see
+# tests/probe_cborg_multimodal.py); a text-only CBORG_MODEL silently drops it.
 CBORG_MODEL = "anthropic/claude-sonnet"  # provider-prefixed CBORG alias (cf. anthropic/claude-haiku)
 CBORG_MAX_TOKENS = 2048
 CBORG_BASE_URL = "https://api.cborg.lbl.gov"

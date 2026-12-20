@@ -32,12 +32,14 @@ def extract_pages(pdf_path: Path):
 
     Yields:
         ``(page_number, text, tables_markdown)`` with 1-based page numbers and a
-        list of Markdown tables found on the page. Yields nothing if unreadable.
+        list of Markdown tables found on the page.
+
+    Raises:
+        Exception: Whatever ``fitz.open`` raises for an unreadable PDF. It is
+            NOT swallowed, so ingest leaves the document unmarked and retries it
+            next run instead of recording it as an empty (done) document.
     """
-    try:
-        doc = fitz.open(pdf_path)
-    except Exception:
-        return
+    doc = fitz.open(pdf_path)
     try:
         for pno, page in enumerate(doc, start=1):  # type: ignore[arg-type]
             tables: list[str] = []
