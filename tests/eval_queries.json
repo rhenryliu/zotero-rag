@@ -1,0 +1,362 @@
+[
+ {
+  "question": "How were the image simulations for calibrating the HSC first-year shear catalogue built so that they include realistic blending?",
+  "doc_id": "52444GU6",
+  "page": 30,
+  "title": "The first-year shear catalog of the Subaru Hyper Suprime-Cam SSP Survey",
+  "anchor": "mages, and including a large chunk of the actual space-based image without attempting to mask out nearby objects, realis"
+ },
+ {
+  "question": "What network architecture and learning-rate schedule were used to train the neural-network Lagrangian bias model?",
+  "doc_id": "3UD57PRV",
+  "page": 6,
+  "title": "Non-parametric Lagrangian biasing from the insights of neural nets",
+  "anchor": "ay ensures that the loss becomes rather ﬂat after 20 epochs of training, and after 50 epochs of training the model predi"
+ },
+ {
+  "question": "How does the lens homogeneity test work when comparing galaxy-galaxy lensing around DESI lenses across different lensing surveys?",
+  "doc_id": "SWJ8LLR6",
+  "page": 11,
+  "title": "Lensing Without Borders: Measurements of galaxy-galaxy lensing and projected galaxy clustering in DESI DR1",
+  "anchor": "ments are not due to residual biases in the lens galaxies observed by DESI. To investigate whether we cor- rectly accoun"
+ },
+ {
+  "question": "What pivot redshift and w_p does the combination of DESI DR2 BAO, CMB and DES-Y5 supernovae give?",
+  "doc_id": "CT5UB43F",
+  "page": 25,
+  "title": "DESI DR2 Results II: Measurements of Baryon Acoustic Oscillations and Cosmological Constraints",
+  "anchor": "epend somewhat on the choice of SNe dataset included, even the weakest of them (the DESI+CMB+Pantheon+ combina- tion) is"
+ },
+ {
+  "question": "How do the CC-cut and P-cut source selections compare for limiting dilution by cluster members in cluster weak lensing?",
+  "doc_id": "RH6QJE3T",
+  "page": 39,
+  "title": "Cluster-galaxy weak lensing",
+  "anchor": "usters with N ⩾50, where the P-cut method produces a slightly diluted signal in the innermost radial bin compared to the"
+ },
+ {
+  "question": "What do the A_SN and A_AGN parameters in CAMELS mean, and are they implemented the same way in IllustrisTNG and SIMBA?",
+  "doc_id": "YDBG9RAQ",
+  "page": 4,
+  "title": "The Circumgalactic Medium from the CAMELS Simulations: Forecasting Constraints on Feedback Processes from Future Sunyaev-Zeldovich Observations",
+  "anchor": "ﬁnitions and implemen- tations of the baryonic feedback models differ be- tween the suites corresponding to their respec"
+ },
+ {
+  "question": "Why can a simulation-based inference analysis of galaxy cluster abundance be done without ever writing an explicit likelihood?",
+  "doc_id": "RMFWM6FZ",
+  "page": 9,
+  "title": "Extracting cosmological information from the abundance of galaxy clusters with simulation-based inference",
+  "anchor": "ften vali- dated with synthetic catalogues as well (e.g., [12, 35, 36]), which means that a catalogue generator is often"
+ },
+ {
+  "question": "How were galaxies assigned to haloes in the Abacus-2 cutsky mocks used for the DESI combined-tracer BAO analysis?",
+  "doc_id": "EGG7UMVE",
+  "page": 8,
+  "title": "Combined tracer analysis for DESI 2024 BAO",
+  "anchor": "s, we create mock catalogs designed to mimic the survey realism, called “cutsky” Abacus-2 mocks, after applying the DESI"
+ },
+ {
+  "question": "How are E and B modes of intrinsic alignment handled when adding radio polarimetry to cosmic shear?",
+  "doc_id": "7UQPKYR4",
+  "page": 13,
+  "title": "How to augment cosmic shear measurements with radio polarimetry of galaxies?",
+  "anchor": "], we assume the latter are vanishing. We compute a realistic angular power spectrum CγEγE ℓ for the E modes of lensing"
+ },
+ {
+  "question": "Why is the S8 tension between CMB and combined low-redshift probes weaker than the 3.4 sigma reported by KiDS-1000?",
+  "doc_id": "ZCTTLV5Q",
+  "page": 17,
+  "title": "Tuning the cosmic instrument: robust cosmology through combined probes",
+  "anchor": "with low-z data compared to PR3, and the ACT+WMAP constraints reduce it still further, albeit due to larger error bars r"
+ },
+ {
+  "question": "Which timestep criteria does GIZMO apply when gravity is included?",
+  "doc_id": "DLVXFAXF",
+  "page": 55,
+  "title": "GIZMO: A New Class of Accurate, Mesh-Free Hydrodynamic Simulation Methods",
+  "anchor": "mple, with gravity present, we use a kinematic criterion as in Power et al. (2003), ∆tkin = (2αk ϵgrav/|a|)1/2, where |a"
+ },
+ {
+  "question": "At what halo mass does the optical depth-mass relation break in MillenniumTNG, and what causes it?",
+  "doc_id": "QL7LM3GE",
+  "page": 5,
+  "title": "Interpreting Sunyaev-Zel'dovich observations with MillenniumTNG: Mass and environment scaling relations",
+  "anchor": "(orange solid) is almost indistinguishable from the spherical 𝜏(red curve), suggesting that the assumption that the kSZ"
+ },
+ {
+  "question": "How are early-type galaxies selected with the bpz template parameter T_B in the KiDS-Legacy intrinsic alignment modelling?",
+  "doc_id": "FGMD37MZ",
+  "page": 28,
+  "title": "KiDS-Legacy: Cosmological constraints from cosmic shear with the complete Kilo-Degree Survey",
+  "anchor": "ion of an elliptical galaxy spectrum (template no. 1). We validated that, at least on a matched sample between the KiDS"
+ },
+ {
+  "question": "Does the reduced shear correction shift S8 in the HSC Year 3 analysis of small-scale baryonic effects?",
+  "doc_id": "NAEDLGHC",
+  "page": 21,
+  "title": "Exploring the baryonic effect signature in the Hyper Suprime-Cam Year 3 cosmic shear two-point correlations on small scales: The ${S}_{8}$ tension remains present",
+  "anchor": "of the reduced shear does not change our main conclusion of this paper. FIG. 13. Similar to Fig. 12, but this figure sho"
+ },
+ {
+  "question": "How are contrastive learning and self-distillation methods like SimCLR and DINO applied to optical galaxy images?",
+  "doc_id": "4XW6XQCY",
+  "page": 22,
+  "title": "Foundation Models for Astrophysics",
+  "anchor": "raining the network to match its own predictions), as in DINO [19]. Alternatives mask image patches and rebuild them [48"
+ },
+ {
+  "question": "How are gas and stellar fraction profiles defined and fitted across halo mass bins in the baryonification model, and which parameters stay free in the reduced model?",
+  "doc_id": "G9Z5362L",
+  "page": 19,
+  "title": "Baryonification: An alternative to hydrodynamical simulations for cosmological studies",
+  "anchor": "ed BFC model with a sub-set of only two free parameters (log Mc,δ), while the other parameters (µ, θc, cIGA, Nstar, η, d"
+ },
+ {
+  "question": "Which galaxy properties does the PROVABGS catalogue provide, and for which DESI sample?",
+  "doc_id": "E7FC8F6C",
+  "page": 68,
+  "title": "The Multimodal Universe: Enabling Large-Scale Machine Learning with 100TB of Astronomical Scientific Data",
+  "anchor": "these properties for the early data release (EDR) of the DESI sample. Composition The best-fit parameters of the PROVAB"
+ },
+ {
+  "question": "What fraction of DESI LRG targets turn out to be stars or quasars spectroscopically?",
+  "doc_id": "W37ILVJL",
+  "page": 11,
+  "title": "Target Selection and Validation of DESI Luminous Red Galaxies",
+  "anchor": "e QSO targets, the stellar fraction is 0.5% and the QSO fraction is 1.2%. A large fraction of the area observed in the ﬁ"
+ },
+ {
+  "question": "Which reanalyses of data sets that previously gave low S8 have found less discrepant values?",
+  "doc_id": "3SFJPBIP",
+  "page": 7,
+  "title": "Cosmological constraints from the cross-correlation of DESI Luminous Red Galaxies with CMB lensing from Planck PR4 and ACT DR6",
+  "anchor": "f BOSS data, which favor lower S8 values than more traditional RSD analyses [30, 31] or halo model based methods [29], a"
+ },
+ {
+  "question": "How was the metal contamination matrix calculation improved for the DESI DR2 Lyman-alpha forest BAO measurement?",
+  "doc_id": "VMEG8GYD",
+  "page": 11,
+  "title": "DESI DR2 Results I: Baryon Acoustic Oscillations from the Lyman Alpha Forest",
+  "anchor": "and we integrate over a suitable range of possible separation angles in order to get a rep- resentative weighted sample"
+ },
+ {
+  "question": "What internal consistency tests were run for the HSC galaxy clustering plus tomographic galaxy-galaxy lensing analysis?",
+  "doc_id": "R75YKKHG",
+  "page": 17,
+  "title": "Modelling Galaxy Clustering and Tomographic Galaxy-Galaxy Lensing with HSC Y3 and SDSS using the Point-Mass Correction Model and Redshift Self-Calibration",
+  "anchor": "to-𝑧methods to quantify the robustness of the analysis. The last column displays the dimensionality of the parameter spa"
+ },
+ {
+  "question": "What criteria decide which astrophysics papers are included in the ReplicationBench benchmark for AI agents?",
+  "doc_id": "78PJZD59",
+  "page": 4,
+  "title": "ReplicationBench: Can AI Agents Replicate Astrophysics Research Papers?",
+  "anchor": "uthors We seek permission to use all papers in the ReplicationBench core dataset, and select only papers whose authors w"
+ },
+ {
+  "question": "Does the variance suppression technique used in MillenniumTNG bias the power spectrum beyond the Nyquist frequency or the halo mass function?",
+  "doc_id": "TF576MEH",
+  "page": 13,
+  "title": "The MillenniumTNG Project: High-precision predictions for matter clustering and halo statistics",
+  "anchor": "der to quantify the impact of the variance suppression technique on this statistic, we investigate the diﬀerential halo"
+ },
+ {
+  "question": "How is the reconstructed line-of-sight velocity obtained and used in the velocity-weighted kSZ stacking estimator?",
+  "doc_id": "KL68X4M3",
+  "page": 3,
+  "title": "Mapping the gas density with the kinematic Sunyaev-Zel'dovich and patchy screening effects: a self-consistent comparison",
+  "anchor": "𝑣rec ∥ ≡𝑣rec. In particular, we apply the MultiGrid implementation to solve the linearized system of partial differentia"
+ },
+ {
+  "question": "What is the aim of the general perturbative bias expansion for large-scale structure tracers?",
+  "doc_id": "9E2GUGSY",
+  "page": 32,
+  "title": "Large-Scale Galaxy Bias",
+  "anchor": "although one should keep in mind that the results are more generally applicable to other tracers. In fact, the general"
+ },
+ {
+  "question": "Why does the marginal likelihood favour models of intermediate complexity in Gaussian process model selection?",
+  "doc_id": "YPQEQY4U",
+  "page": 128,
+  "title": "Gaussian processes for machine learning",
+  "anchor": "do not favour one model over another. In this case, the probability for the model is proportional to the expression from"
+ },
+ {
+  "question": "How important is diffuse gas outside haloes for oriented stacks of the thermal SZ signal?",
+  "doc_id": "GTBI4BQN",
+  "page": 12,
+  "title": "Boundless baryons: how diffuse gas contributes to anisotropic tSZ signal around simulated Three Hundred clusters",
+  "anchor": "model for the diffuse gas is needed. To better visualize the percentage that the diffuse gas contributes to the total or"
+ },
+ {
+  "question": "How accurate is the polynomial chaos expansion emulator for the Lagrangian basis spectra, and why is it worse at z=0?",
+  "doc_id": "IKTU3V2J",
+  "page": 8,
+  "title": "The cosmology dependence of galaxy clustering and lensing from a hybrid $N$-body-perturbation theory model",
+  "anchor": "better than 1 per cent accuracy in the test set. At z = 0 we observe worse performance, however this can be attributed t"
+ },
+ {
+  "question": "How many particles and how many cosmologies are in the AbacusSummit simulation suite?",
+  "doc_id": "GAJWEFKS",
+  "page": 27,
+  "title": "AbacusSummit: A Massive Set of High-Accuracy, High-Resolution $N$-Body Simulations",
+  "anchor": "e cosmology. Sim- ulating roughly 60 trillion particles, the suite constitutes the largest N-body data-set produced to d"
+ },
+ {
+  "question": "How does the conditional version of the TRENF normalizing flow learn its dependence on cosmology and baryonic physics?",
+  "doc_id": "Q9RRIHD8",
+  "page": 4,
+  "title": "Translation and Rotation Equivariant Normalizing Flow (TRENF) for Optimal Cosmological Analysis",
+  "anchor": "Specif- ically, we train a hyper neural network 𝑔to learn the conditional relation 𝜙= 𝑔(𝑦), where 𝜙consists of the splin"
+ },
+ {
+  "question": "Which halo masses are the higher-order moments of the lensing field most sensitive to in map-level baryonification?",
+  "doc_id": "SY67E4B5",
+  "page": 18,
+  "title": "Map-level baryonification: Efficient modelling of higher-order correlations in the weak lensing and thermal Sunyaev-Zeldovich fields",
+  "anchor": "the origin of the signal in different measurements. In general, we expect higher-order moments to be more sensitive to",
+  "aliases": [
+   "VVER9B88"
+  ]
+ },
+ {
+  "question": "What is the outlook for sound-horizon-independent H0 measurements with upcoming DESI and Euclid data?",
+  "doc_id": "VXX6RR3Q",
+  "page": 24,
+  "title": "$H_0$ Without the Sound Horizon (or Supernovae): A 2% Measurement in DESI DR1",
+  "anchor": "ture of this measurement is bright. Forthcoming data from surveys like DESI and Euclid will allow increasingly precise s"
+ },
+ {
+  "question": "Which LCDM parameters are varied when deriving structure-amplitude constraints from ACT DR6 CMB lensing alone?",
+  "doc_id": "MAFXISIH",
+  "page": 37,
+  "title": "The Atacama Cosmology Telescope: A Measurement of the DR6 CMB Lensing Power Spectrum and its Implications for Structure Growth",
+  "anchor": "cheril, Han, Crowley et al. lensing measurements alone. These parameters are var- ied with priors as summarised in Table"
+ },
+ {
+  "question": "Before training classifiers to identify counterparts of submillimetre galaxies, how is the separability of the features assessed?",
+  "doc_id": "WS4R678V",
+  "page": 4,
+  "title": "A machine learning approach for identifying the counterparts of submillimetre galaxies and applications to the GOODS-North field",
+  "anchor": "imple and easy-to-interpret way to highlight this is to plot the data in a series of 2D colour spaces, as shown in Fig."
+ },
+ {
+  "question": "How is the projection bias due to filament inclination angle estimated when stacking tSZ and CMB lensing on cosmic filaments?",
+  "doc_id": "JKPN4Q3P",
+  "page": 27,
+  "title": "Tracing Missing Baryons in the Cosmic Filaments with tSZ and CMB-Lensing Stacking",
+  "anchor": "jected length (25/ tan θ) sin θ lie outside the physical filament. Each of these regions contributes only one quarter of"
+ },
+ {
+  "question": "What exposure strategy was used for the DESI survey validation fields to build redshift truth tables by visual inspection?",
+  "doc_id": "7VP8MBGW",
+  "page": 8,
+  "title": "Validation of the Scientific Program for the Dark Energy Spectroscopic Instrument",
+  "anchor": "more accurate truth table of redshift estimates, and allow multiple subsamples of the data for consistency tests. These"
+ },
+ {
+  "question": "How does a gradient-boosted tree correction change the momentum power spectrum of a linear velocity reconstruction?",
+  "doc_id": "3BP7BX49",
+  "page": 9,
+  "title": "Full Nonlinear Velocity Reconstruction With Transformer and Ensemble Tree Machine Learning",
+  "anchor": ", and the discrepancy becomes increas- ingly larger at smaller scales. On the other hand, the machine learning corrected"
+ },
+ {
+  "question": "Which photometric redshift method and source redshift distribution are used for the HSC sources in the BOSS lensing and clustering consistency study?",
+  "doc_id": "3IE7JS8S",
+  "page": 6,
+  "title": "Consistent lensing and clustering in a low-$S_8$ Universe with BOSS, DES Year 3, HSC Year 1 and KiDS-1000",
+  "anchor": "ieﬂy reviews the theoretical expressions for the ob- servables that form the basis of the study. These comprise the auto"
+ },
+ {
+  "question": "How is optical depth inferred from pairwise kSZ momenta using the Flender simulations?",
+  "doc_id": "GV7ZQXMC",
+  "page": 13,
+  "title": "Pairwise kSZ signal extraction efficacy and optical depth estimation",
+  "anchor": "d mean masses and mean redshift, to the L61 sample. We infer optical depth estimates from the pairwise mo- menta by comp"
+ },
+ {
+  "question": "What does the age-metallicity relation of Galactic globular clusters look like for in-situ versus accreted clusters?",
+  "doc_id": "QL2H5UL7",
+  "page": 26,
+  "title": "The Age of the Universe with Globular Clusters IV: Multiple Stellar Populations",
+  "anchor": "solid red line) and accreted (dashed black line) components to guide the eye. Subsequent panels highlight individual acc"
+ },
+ {
+  "question": "Can a network trained on IllustrisTNG total mass maps recover Omega_m and sigma_8 from SIMBA maps?",
+  "doc_id": "U9EX35XW",
+  "page": 3,
+  "title": "Robust marginalization of baryonic effects for cosmological inference at the field level",
+  "anchor": "either IllustrisTNG or SIMBA maps from their test sets. We show the results for Ωm and σ8 in the left and right panels,"
+ },
+ {
+  "question": "Why do the kernels for cluster lens mass reconstruction diverge as 1/r^2, and does that matter?",
+  "doc_id": "VDXYQCII",
+  "page": 26,
+  "title": "Unbiased Cluster Lens Reconstruction",
+  "anchor": "ound ellipticities the reconstruction will be a superposition of ‘inverse kernel’ patterns. The low-frequency behavior o"
+ },
+ {
+  "question": "How does assuming the wrong linear galaxy bias affect the reconstructed velocities used for kSZ?",
+  "doc_id": "ZHDNDI83",
+  "page": 13,
+  "title": "Velocity reconstruction in the era of DESI and Rubin (part I): Exploring spectroscopic, photometric & hybrid samples",
+  "anchor": "and the standard deviation would simply scale as bfid./bw. This is the main trend we see on the right panels of Fig. 9."
+ },
+ {
+  "question": "Do kSZ measurements around LRGs need stronger feedback than the fiducial FLAMINGO simulation?",
+  "doc_id": "6FG5K7RP",
+  "page": 22,
+  "title": "Joint X-ray, kinetic Sunyaev-Zeldovich, and weak lensing measurements: toward a consensus picture of efficient gas expulsion from groups and clusters",
+  "anchor": "stronger feedback than the photometric measurements. Given the differences between the spectroscopic and photometric bas"
+ },
+ {
+  "question": "How much bigger than the region of interest should the COLA volume be in sCOLA?",
+  "doc_id": "FZ43KNFV",
+  "page": 5,
+  "title": "sCOLA: The N-body COLA Method Extended to the Spatial Domain",
+  "anchor": "larger in all directions around the region of interest. The actual number will depend on the speciﬁc application of sCOL"
+ },
+ {
+  "question": "How are outliers defined relative to the Gaussian process fit when testing periodicity significance with null-signal templates?",
+  "doc_id": "63IK5L5T",
+  "page": 5,
+  "title": "Periodicity significance testing with null-signal templates: reassessment of PTF's SMBH binary candidates",
+  "anchor": "t validity of Condition (C2) is not sensitive to the noise and time sampling properties. A grid with all possibilities o"
+ },
+ {
+  "question": "Why does the field-level structure formation emulator not overfit despite being trained on few redshifts?",
+  "doc_id": "BG37KXDC",
+  "page": 6,
+  "title": "Field-level Emulation of Cosmic Structure Formation with Cosmology and Redshift Dependence",
+  "anchor": "accurately interpolate between redshifts at fixed cosmology. B. Merger Trees A more stringent test of the field-level em"
+ },
+ {
+  "question": "How do extragalactic foregrounds bias the cross-correlation between CMB lensing reconstructions and galaxy samples?",
+  "doc_id": "SL97IBZ5",
+  "page": 24,
+  "title": "A halo model of extragalactic contamination to CMB lensing, delensing, and cross-correlations",
+  "anchor": "en consider the cross-correlation of luminous red galaxies (LRGs) similar to those observed by the Dark Energy Spectrosc"
+ },
+ {
+  "question": "How are normalizing flows with IAF layers and ActNorm used on the autoencoder latent space for galaxy SED modelling?",
+  "doc_id": "VTFWJF6P",
+  "page": 5,
+  "title": "A Probabilistic Autoencoder for Galaxy SED Reconstruction and Redshift Estimation: Application to Mock SPHEREx Spectrophotometry",
+  "anchor": "tep to encourage depen- dencies across all latent dimensions. We build and train our NFs using the FlowJAX pack- age (Wa"
+ },
+ {
+  "question": "How do peculiar velocities affect the line-of-sight separation cut on galaxy pairs when stacking filaments for the SZ effect?",
+  "doc_id": "JQ7ZNCXU",
+  "page": 2,
+  "title": "Probing the missing baryons with the Sunyaev-Zel'dovich effect from filaments",
+  "anchor": "in radial velocity is close to 500 km/s, and this has a convolving eﬀect. Thus, some of our pairs will have a true radia"
+ },
+ {
+  "question": "In field-level BAO reconstruction, what determines the Fisher information on the BAO scale parameter?",
+  "doc_id": "RJKKA4JD",
+  "page": 21,
+  "title": "Field-Level Inference from Galaxies: BAO Reconstruction",
+  "anchor": "ll determined from the data alone, since it is partially degenerate with the broadband terms in Eq. (19). A natural appr"
+ }
+]
