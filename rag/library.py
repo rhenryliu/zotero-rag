@@ -7,6 +7,7 @@ PDF filename.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import sqlite3
 from collections import defaultdict
@@ -29,6 +30,24 @@ class Document:
     title: str
     year: str
     pdf_path: Path
+
+
+def file_fingerprint(path: Path) -> dict:
+    """Fingerprint a PDF so a later ``sync`` can tell whether it was replaced.
+
+    Size and mtime give a cheap first check; the content hash settles the cases
+    where only the mtime moved (e.g. a restore from backup touches every file).
+
+    Args:
+        path: Path to the file.
+
+    Returns:
+        ``{"size": bytes, "mtime": epoch seconds, "sha256": hex digest}``.
+    """
+    stat = path.stat()
+    with open(path, "rb") as f:
+        digest = hashlib.file_digest(f, "sha256").hexdigest()
+    return {"size": stat.st_size, "mtime": stat.st_mtime, "sha256": digest}
 
 
 def _field_values(cur: sqlite3.Cursor, field_name: str) -> dict[int, str]:

@@ -33,6 +33,13 @@ def main(argv: list[str] | None = None) -> int:
     ko = sub.add_parser("keep-only", help="Drop all embedder tables except one.")
     ko.add_argument("embedder_id", nargs="?", default=None, help="Defaults to the active embedder.")
     ko.add_argument("--yes", action="store_true", help="Skip the confirmation prompt.")
+    sy = sub.add_parser(
+        "sync",
+        help="Drop chunks of removed PDFs, re-index replaced ones, refresh titles/years "
+        "(active embedder only; does not ingest new PDFs).",
+    )
+    sy.add_argument("--yes", action="store_true", help="Skip the confirmation prompt.")
+    sy.add_argument("--dry-run", action="store_true", help="Show what would change; change nothing.")
     rb = sub.add_parser("rebuild", help="Drop the active embedder's index and re-ingest from scratch.")
     rb.add_argument("--yes", action="store_true", help="Skip the confirmation prompt.")
 
@@ -49,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
         print(pipeline.stats(args.duplicates))
     elif args.command == "keep-only":
         pipeline.keep_only(args.embedder_id, args.yes)
+    elif args.command == "sync":
+        pipeline.sync(args.yes, args.dry_run)
     elif args.command == "rebuild":
         pipeline.rebuild(args.yes)
     return 0

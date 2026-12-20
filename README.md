@@ -175,6 +175,14 @@ python zotero_rag.py keep-only [embedder-id] [--yes]
 | `embedder-id` | active embedder | Which embedder table to keep (e.g. `qwen3-0.6b-1024`). |
 | `--yes` | off | Skip the confirmation prompt. |
 
+### `sync`
+
+Bring the **active** embedder's index in line with the library: delete the chunks of PDFs removed from Zotero, re-index PDFs whose content was replaced, and refresh stored titles, years and paths. It does not ingest new PDFs (run `ingest`). Prints the plan and prompts before deleting.
+
+```bash
+python zotero_rag.py sync [--dry-run] [--yes]
+```
+
 ### `rebuild`
 
 Drop the **active** embedder's table and manifest, then re-ingest the whole library from scratch. Leaves any other embedder tables (from A/B comparisons) intact. Prompts for confirmation.
@@ -299,4 +307,4 @@ Everything lives under `INDEX_DIR` (`~/.cache/zotero_rag`):
 - **Apple Silicon assumed for the reranker.** It runs on MPS with a CPU fallback; other accelerators aren't specially handled.
 - **Ingest is incremental and resumable.** Re-running `ingest` only processes new or previously-failed papers; it won't duplicate existing chunks.
 - **Switching the embedder requires a re-ingest** into that embedder's table (one-time cost). Switching the reranker does not.
-- **One attachment, multiple PDFs.** A document's `doc_id` is its Zotero storage-folder key, and chunk ids are derived from it (`<doc_id>:c<n>` for prose chunks, `<doc_id>:<page>:t<tidx>:<sidx>` for tables). A folder normally holds one PDF, but if it holds several (e.g. supplementary files), the first (sorted) keeps the bare key and the rest get a `<key>__<stem>` suffix, so every PDF is indexed with distinct ids and none overwrites another. Note: if such a folder's first PDF is later removed, the bare key would attach to a different file on the next ingest — delete and rebuild that embedder's table if you reshuffle PDFs within a folder.
+- **One attachment, multiple PDFs.** A document's `doc_id` is its Zotero storage-folder key, and chunk ids are derived from it (`<doc_id>:c<n>` for prose chunks, `<doc_id>:<page>:t<tidx>:<sidx>` for tables). A folder normally holds one PDF, but if it holds several (e.g. supplementary files), the first (sorted) keeps the bare key and the rest get a `<key>__<stem>` suffix, so every PDF is indexed with distinct ids and none overwrites another. If such a folder's first PDF is later removed, the bare key attaches to a different file; `sync` detects this and re-indexes it.

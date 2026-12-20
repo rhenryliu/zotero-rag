@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import time
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -46,7 +47,7 @@ from .config import (
 )
 from .embedding import effective_dim, embed_documents, embed_query, embedder_id
 from .extraction import collect_page_images, extract_pages
-from .library import Document, discover_documents
+from .library import Document, discover_documents, file_fingerprint, load_zotero_metadata
 from .reranking import _cross_encoder_scores
 from .schema import make_chunk_model
 from .selection import _canonicalize_by_title, duplicate_title_groups, select_diverse
@@ -63,6 +64,27 @@ def _format_pages(page: int, page_end: int) -> str:
         A ``p.N`` or ``pp.N-M`` citation fragment.
     """
     return f"p.{page}" if page == page_end else f"pp.{page}-{page_end}"
+
+
+# Manifest file format version. Version 1 was a bare JSON list of doc ids; version 2
+# maps each doc id to its file fingerprint (see ``_load_manifest``).
+MANIFEST_VERSION = 2
+# Chunk ids per ``IN (...)`` delete filter, to keep the filter string bounded.
+DELETE_BATCH = 200
+
+
+def _sql_quote(value: str) -> str:
+    """Quote a string for a LanceDB ``where`` filter.
+
+    A ``doc_id`` can embed a PDF filename stem, so single quotes must be escaped.
+
+    Args:
+        value: Raw string.
+
+    Returns:
+        The value as a single-quoted SQL literal.
+    """
+    return "'" + value.replace("'", "''") + "'"
 
 
 # Shown when retrieval returns nothing -- either the library is unindexed or every
@@ -270,16 +292,33 @@ class RAGPipeline:
 
     # --- manifest -----------------------------------------------------------
 
-    def _load_manifest(self, embedder_id_: str) -> set[str]:
-        """Return the set of ingested doc ids for an embedder."""
-        path = self._manifest_path(embedder_id_)
-        if path.exists():
-            return set(json.loads(path.read_text()))
-        return set()
+    def _load_manifest(self, embedder_id_: str) -> dict[str, dict | None]:
+        """Return the ingested documents for an embedder.
 
-    def _save_manifest(self, embedder_id_: str, ids: set[str]) -> None:
-        """Persist the ingested doc ids for an embedder."""
-        self._manifest_path(embedder_id_).write_text(json.dumps(sorted(ids)))
+        Accepts both on-disk shapes: the original bare list of doc ids, and the
+        current ``{"version": 2, "docs": {doc_id: fingerprint}}``. Ids read from
+        the old shape (or ingested before fingerprints existed) map to ``None``;
+        ``sync`` backfills those from the file currently on disk.
+
+        Args:
+            embedder_id_: Embedder id whose manifest to read.
+
+        Returns:
+            ``{doc_id: fingerprint or None}`` (see
+            :func:`rag.library.file_fingerprint`). Empty if there is no manifest.
+        """
+        path = self._manifest_path(embedder_id_)
+        if not path.exists():
+            return {}
+        data = json.loads(path.read_text())
+        if isinstance(data, list):  # version 1: ids only
+            return {doc_id: None for doc_id in data}
+        return dict(data["docs"])
+
+    def _save_manifest(self, embedder_id_: str, docs: dict[str, dict | None]) -> None:
+        """Persist the ingested documents (and their fingerprints) for an embedder."""
+        payload = {"version": MANIFEST_VERSION, "docs": dict(sorted(docs.items()))}
+        self._manifest_path(embedder_id_).write_text(json.dumps(payload))
 
     # --- index lifecycle ----------------------------------------------------
 
@@ -341,43 +380,18 @@ class RAGPipeline:
         # (table.add does no dedup, so the old append path silently doubled the
         # corpus on a retry). The manifest is persisted incrementally and in a
         # finally block, so an interrupt leaves a consistent state on resume.
-        completed: set[str] = set(done)
+        completed: dict[str, dict | None] = dict(done)
         save_every = 25
         try:
             for i, doc in enumerate(tqdm(todo, desc="Ingesting", unit="doc"), start=1):
                 try:
-                    # Prose is chunked across page breaks (chunk_document); tables
-                    # are collected per page and NEVER routed through it, since
-                    # cross-page packing would scramble a table's Markdown.
-                    pages: list[tuple[int, str]] = []
-                    table_records: list[dict] = []
-                    for page_no, page_text, tables in extract_pages(doc.pdf_path):
-                        pages.append((page_no, page_text))
-                        for tidx, table_md in enumerate(tables):
-                            for sidx, piece in enumerate(_hard_split(table_md, CHUNK_CHARS)):
-                                table_records.append(
-                                    self._record_range(
-                                        doc, page_no, page_no,
-                                        f"{page_no}:t{tidx}:{sidx}", f"Table:\n{piece}",
-                                    )
-                                )
-                    records = [
-                        self._record_range(doc, p_start, p_end, f"c{cidx}", chunk_text)
-                        for cidx, (p_start, p_end, chunk_text) in enumerate(chunk_document(pages))
-                    ]
-                    records.extend(table_records)
-                    records = split_oversized_records(records)  # final size guard
-                    if records:
-                        vectors = embed_documents([r["text"] for r in records])
-                        for record, vector in zip(records, vectors):
-                            record["vector"] = vector
-                        table.merge_insert("id") \
-                            .when_matched_update_all() \
-                            .when_not_matched_insert_all() \
-                            .execute(records)
+                    # Fingerprint BEFORE extraction, so it describes the bytes
+                    # that were indexed even if the file changes afterwards.
+                    fingerprint = file_fingerprint(doc.pdf_path)
+                    self._index_document(table, doc)
                     # Mark done on success, INCLUDING docs that open but yield no
                     # extractable text (so they aren't retried forever).
-                    completed.add(doc.doc_id)
+                    completed[doc.doc_id] = fingerprint
                 except Exception as exc:
                     # One bad PDF must not abort the run; leave it UNMARKED so it
                     # is retried on the next run.
@@ -388,13 +402,75 @@ class RAGPipeline:
         finally:
             # Persist whatever completed, even on Ctrl-C, so resume is consistent.
             self._save_manifest(active, completed)
-            print(f"[{active}] Indexed {len(completed - done)} new documents.")
+            print(f"[{active}] Indexed {len(completed.keys() - done.keys())} new documents.")
 
         # Reached only on NORMAL completion (skipped if the loop is interrupted),
         # so a crash mid-ingest never triggers eviction of the working table.
         table.optimize(cleanup_older_than=VERSION_RETENTION)
         self._touch(active)
         self._enforce_cap()
+
+    def _index_document(self, table, doc: Document, purge_stale: bool = False) -> None:
+        """Extract, chunk, embed and upsert one document's chunks.
+
+        Prose is chunked across page breaks (``chunk_document``); tables are
+        collected per page and NEVER routed through it, since cross-page packing
+        would scramble a table's Markdown. Records are upserted on their
+        deterministic ids. Raises whatever extraction or embedding raises, leaving
+        the table untouched for this document.
+
+        Args:
+            table: The open LanceDB table to write to.
+            doc: The document to index.
+            purge_stale: Also delete this document's chunks that the new
+                extraction did not produce. Needed when re-indexing a replaced
+                PDF (an upsert alone leaves the old tail if the new file yields
+                fewer chunks). Runs only AFTER the upsert succeeds, so a
+                replacement that fails to extract keeps its old chunks.
+        """
+        pages: list[tuple[int, str]] = []
+        table_records: list[dict] = []
+        for page_no, page_text, tables in extract_pages(doc.pdf_path):
+            pages.append((page_no, page_text))
+            for tidx, table_md in enumerate(tables):
+                for sidx, piece in enumerate(_hard_split(table_md, CHUNK_CHARS)):
+                    table_records.append(
+                        self._record_range(
+                            doc, page_no, page_no,
+                            f"{page_no}:t{tidx}:{sidx}", f"Table:\n{piece}",
+                        )
+                    )
+        records = [
+            self._record_range(doc, p_start, p_end, f"c{cidx}", chunk_text)
+            for cidx, (p_start, p_end, chunk_text) in enumerate(chunk_document(pages))
+        ]
+        records.extend(table_records)
+        records = split_oversized_records(records)  # final size guard
+        if records:
+            vectors = embed_documents([r["text"] for r in records])
+            for record, vector in zip(records, vectors):
+                record["vector"] = vector
+            table.merge_insert("id") \
+                .when_matched_update_all() \
+                .when_not_matched_insert_all() \
+                .execute(records)
+        if purge_stale:
+            keep = {r["id"] for r in records}
+            old = table.search().where(f"doc_id = {_sql_quote(doc.doc_id)}") \
+                .select(["id"]).limit(None).to_list()
+            self._delete_chunks(table, [row["id"] for row in old if row["id"] not in keep])
+
+    @staticmethod
+    def _delete_chunks(table, chunk_ids: list[str]) -> None:
+        """Delete chunks by id, in bounded batches.
+
+        Args:
+            table: The open LanceDB table.
+            chunk_ids: Ids of the chunks to delete.
+        """
+        for start in range(0, len(chunk_ids), DELETE_BATCH):
+            batch = chunk_ids[start : start + DELETE_BATCH]
+            table.delete(f"id IN ({', '.join(_sql_quote(i) for i in batch)})")
 
     @staticmethod
     def _record_range(
@@ -423,6 +499,179 @@ class RAGPipeline:
             "pdf_path": str(doc.pdf_path),
             "text": text,
         }
+
+    # --- sync ----------------------------------------------------------------
+
+    def _plan_sync(
+        self,
+        current: dict[str, Document],
+        manifest: dict[str, dict | None],
+        stored: dict[str, tuple[str, str, set[str]]],
+        metadata: dict[str, tuple[str, str]],
+    ) -> dict[str, list]:
+        """Classify what ``sync`` has to do. Read-only (hashes files at most).
+
+        A manifest entry with a fingerprint is ``replaced`` only when its content
+        hash changed (size/mtime are just the cheap first check, so a restore that
+        touches every file re-embeds nothing). A LEGACY entry (no fingerprint) is
+        adopted as-is -- its fingerprint is backfilled from the file on disk --
+        only when every one of its chunks was stored from the discovered path.
+        Any other stored path means a different file now owns this ``doc_id``
+        (e.g. the first PDF of a multi-PDF folder was removed, shifting the bare
+        key onto the next), and NO chunks means there is no path to compare (a
+        textless PDF), so both are re-indexed rather than trusted.
+
+        Args:
+            current: Discovered documents by ``doc_id``.
+            manifest: The active embedder's manifest.
+            stored: ``{doc_id: (title, year, pdf_paths)}`` as stored in the
+                table; ``pdf_paths`` is every distinct path among the doc's chunks.
+            metadata: ``{attachment_key: (title, year)}`` from Zotero; empty when
+                the lookup failed.
+
+        Returns:
+            Lists keyed ``removed`` (doc ids), ``replaced`` (Documents),
+            ``backfill`` (doc ids needing a fresh fingerprint), ``refresh``
+            (``(doc_id, changed_values)`` pairs) and ``new`` (doc ids on disk but
+            not yet ingested).
+        """
+        plan: dict[str, list] = {
+            "removed": sorted((manifest.keys() | stored.keys()) - current.keys()),
+            "replaced": [],
+            "backfill": [],
+            "refresh": [],
+            "new": sorted(current.keys() - manifest.keys()),
+        }
+        for doc_id in sorted(manifest.keys() & current.keys()):
+            doc = current[doc_id]
+            fingerprint = manifest[doc_id]
+            stored_paths = stored[doc_id][2] if doc_id in stored else set()
+            if fingerprint is None:
+                if stored_paths != {str(doc.pdf_path)}:
+                    plan["replaced"].append(doc)
+                    continue
+                plan["backfill"].append(doc_id)
+            else:
+                stat = doc.pdf_path.stat()
+                if (stat.st_size, stat.st_mtime) != (fingerprint["size"], fingerprint["mtime"]):
+                    if file_fingerprint(doc.pdf_path)["sha256"] != fingerprint["sha256"]:
+                        plan["replaced"].append(doc)
+                        continue
+                    plan["backfill"].append(doc_id)  # same bytes, only touched
+            if doc_id not in stored:
+                continue  # indexed but textless: no chunks to refresh
+            title, year, _ = stored[doc_id]
+            values: dict[str, str] = {}
+            if stored_paths != {str(doc.pdf_path)}:
+                values["pdf_path"] = str(doc.pdf_path)  # renamed, same content
+            # Title/year only from the Zotero record itself, never from ``doc``:
+            # discover_documents falls back to the filename when its own lookup
+            # fails or has no title, and that must never overwrite a stored title.
+            z_title, z_year = metadata.get(doc_id.split("__")[0], ("", ""))
+            if z_title and z_title != title:
+                values["title"] = z_title
+            if z_title and z_year != year:
+                values["year"] = z_year
+            if values:
+                plan["refresh"].append((doc_id, values))
+        return plan
+
+    def sync(self, assume_yes: bool = False, dry_run: bool = False) -> None:
+        """Bring the active embedder's index in line with the Zotero library.
+
+        Removes the chunks of PDFs that are no longer in the library, re-indexes
+        PDFs whose content was replaced, and refreshes the stored title, year and
+        path of the rest. PDFs that were never ingested are only counted (run
+        ``ingest`` for those). Other embedders' tables are not touched.
+
+        Deleting is irreversible -- a removed PDF's chunks cannot be rebuilt -- so
+        the plan is printed first and confirmed unless ``assume_yes``. Crash-safe
+        by ordering: removed ids leave the manifest before their chunks are
+        deleted (a crash in between is repaired by the next ``sync``, which also
+        removes chunks that have no PDF), and a replaced PDF keeps its old chunks
+        and old fingerprint until its re-index succeeds (a legacy entry left with
+        chunks from two paths by a failed purge is re-indexed again).
+
+        Args:
+            assume_yes: Skip the confirmation prompt.
+            dry_run: Print the plan and change nothing.
+        """
+        active = embedder_id()
+        name = self._table_name(active)
+        if name not in self._table_names():
+            print(f"No index for embedder '{active}' yet -- run `ingest` first.")
+            return
+        table = self.db.open_table(name)
+        current = {d.doc_id: d for d in discover_documents(self.zotero_dir)}
+        if not current:
+            # An empty or mis-pointed storage folder would plan every document
+            # for removal; nothing legitimate looks like that.
+            print(f"No PDFs found under {self.zotero_dir} -- refusing to sync.")
+            return
+        metadata = load_zotero_metadata(self.zotero_dir)
+        manifest = self._load_manifest(active)
+        rows = table.to_lance().to_table(columns=["doc_id", "title", "year", "pdf_path"]).to_pylist()
+        stored: dict[str, tuple[str, str, set[str]]] = {}
+        for r in rows:
+            entry = stored.setdefault(r["doc_id"], (r["title"], r["year"], set()))
+            entry[2].add(r["pdf_path"])
+        plan = self._plan_sync(current, manifest, stored, metadata)
+
+        print(f"[{active}] {len(current)} PDFs in library, {len(manifest)} ingested.")
+        for doc_id in plan["removed"]:
+            title = stored[doc_id][0] if doc_id in stored else "(no chunks)"
+            print(f"  remove   {doc_id}  {title}")
+        for doc in plan["replaced"]:
+            print(f"  replace  {doc.doc_id}  {doc.title}")
+        for doc_id, values in plan["refresh"]:
+            print(f"  refresh  {doc_id}  {', '.join(sorted(values))}")
+        if not metadata:
+            print("  note: Zotero metadata unavailable -- titles and years not refreshed.")
+        if plan["backfill"]:
+            print(f"  {len(plan['backfill'])} file fingerprints to record.")
+        if plan["new"]:
+            print(f"  {len(plan['new'])} PDFs not ingested yet -- run `ingest` to add them.")
+        if not (plan["removed"] or plan["replaced"] or plan["refresh"] or plan["backfill"]):
+            print("Index already in sync.")
+            return
+        if dry_run:
+            print("Dry run -- nothing changed.")
+            return
+        if (plan["removed"] or plan["replaced"]) and not assume_yes:
+            if input("Proceed? Removed chunks cannot be rebuilt. [y/N] ").strip().lower() not in {"y", "yes"}:
+                print("Aborted.")
+                return
+
+        # Manifest first: removed ids go, legacy/touched entries get fingerprints.
+        for doc_id in plan["removed"]:
+            manifest.pop(doc_id, None)
+        for doc_id in plan["backfill"]:
+            manifest[doc_id] = file_fingerprint(current[doc_id].pdf_path)
+        self._save_manifest(active, manifest)
+        for start in range(0, len(plan["removed"]), DELETE_BATCH):
+            batch = plan["removed"][start : start + DELETE_BATCH]
+            table.delete(f"doc_id IN ({', '.join(_sql_quote(d) for d in batch)})")
+        for doc_id, values in plan["refresh"]:
+            table.update(where=f"doc_id = {_sql_quote(doc_id)}", values=values)
+        failed = 0
+        for doc in plan["replaced"]:
+            try:
+                fingerprint = file_fingerprint(doc.pdf_path)
+                z_title = metadata.get(doc.doc_id.split("__")[0], ("", ""))[0]
+                if not z_title and doc.doc_id in stored:
+                    # No Zotero record to trust: keep the stored title/year
+                    # instead of writing the filename fallback.
+                    doc = replace(doc, title=stored[doc.doc_id][0], year=stored[doc.doc_id][1])
+                self._index_document(table, doc, purge_stale=True)
+                manifest[doc.doc_id] = fingerprint
+                self._save_manifest(active, manifest)
+            except Exception as exc:
+                failed += 1
+                print(f"  warning: could not re-index {doc.pdf_path} ({exc!r}); "
+                      "its old chunks are not purged, will retry next sync")
+        table.optimize(cleanup_older_than=VERSION_RETENTION)
+        print(f"Synced: {len(plan['removed'])} removed, "
+              f"{len(plan['replaced']) - failed} re-indexed, {len(plan['refresh'])} refreshed.")
 
     # --- retrieval / generation --------------------------------------------
 

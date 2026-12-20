@@ -33,6 +33,7 @@ python zotero_rag.py query "your question" --top-k 6
 python zotero_rag.py chat                          # interactive, history-aware
 python zotero_rag.py stats [--duplicates]          # config + per-table counts; --duplicates: title-dup audit w/ merge/keep verdict (default omits)
 python zotero_rag.py keep-only [embedder-id] --yes # collapse to one embedder table
+python zotero_rag.py sync [--dry-run] [--yes]      # drop removed PDFs' chunks, re-index replaced PDFs, refresh titles/years
 python zotero_rag.py rebuild --yes                 # drop active table + manifest, re-ingest fresh
 ```
 
@@ -124,6 +125,14 @@ corrupts the index or crashes the embedding runner.
   Ctrl-C resumes cleanly. A PDF that errors is left *unmarked* (retried next run); a PDF that opens
   but yields no text is marked done (so it isn't retried forever). Retrieval/optimize/eviction only
   run on normal completion.
+
+- **Sync is the only path that deletes individual chunks.** The manifest maps each `doc_id` to a file
+  fingerprint (size, mtime, sha256); the old bare-id-list shape still loads, with `None`
+  fingerprints that `sync` backfills. `sync` (active embedder only) removes chunks of PDFs gone from
+  the library, re-indexes a PDF only when its content hash changed (or, for a legacy entry, unless
+  all its chunks carry the discovered `pdf_path`), and refreshes title/year **only** from a real Zotero record (never the
+  filename fallback). Ordering is load-bearing: removed ids leave the manifest before their chunks
+  are deleted, and a replaced PDF keeps its old chunks and fingerprint until its re-index succeeds.
 
 - **Table retention.** At most `MAX_EMBEDDER_TABLES` coexist. Switching embedders builds the new
   table first, then `_enforce_cap` evicts the least-recently-used non-active one. A JSON

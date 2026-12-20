@@ -172,7 +172,10 @@
   "doc_id": "9E2GUGSY",
   "page": 32,
   "title": "Large-Scale Galaxy Bias",
-  "anchor": "although one should keep in mind that the results are more generally applicable to other tracers. In fact, the general"
+  "anchor": "although one should keep in mind that the results are more generally applicable to other tracers. In fact, the general",
+  "aliases": [
+   "IBD64N5Q"
+  ]
  },
  {
   "question": "Why does the marginal likelihood favour models of intermediate complexity in Gaussian process model selection?",
